@@ -5,31 +5,31 @@ import weakSystem
 import strongSystem
 
 
-def connect_to_database(user:str):
-    if user == "Weak System":
+def connect_to_database(system_choice: str):
+    if system_choice == "Weak System":
         return mysql.connector.connect(
-            host='localhost',
+            host="localhost",
             port=3306,
-            user='course_demo_v00_weak',
-            password='weak',
-            database='course_sql_demo_v00'
+            user="course_demo_v00_weak",
+            password="weak",
+            database="course_sql_demo_v00"
         )
-    else:
-        return mysql.connector.connect(
-            host='',
-            port=3306,
-            user='course_demo_v00_strong',
-            password='strong',
-            database='course_sql_demo_v00'
-        )
+
+    return mysql.connector.connect(
+        host="localhost",
+        port=3306,
+        user="course_demo_v00_strong",
+        password="strong",
+        database="course_sql_demo_v00"
+    )
 
 
 def main():
     st.title("SQL Injection Demo")
 
     st.write(
-        "Search for a user and compare how the weak and strong systems "
-        "handle the same input."
+        "Enter a username and password to compare how the weak and strong "
+        "systems handle the same login information."
     )
 
     system_choice = st.radio(
@@ -37,16 +37,12 @@ def main():
         ["Weak System", "Strong System"]
     )
 
-    table_choice = st.radio(
-        "Choose a table:",
-        ["users", "products"]
-    )
+    username = st.text_input("Username:")
+    password = st.text_input("Password:", type="password")
 
-    id = st.text_input("Enter a user/product ID:")
-
-    if st.button("Search"):
-        if id.strip() == "":
-            st.warning("Please enter a user/product ID.")
+    if st.button("Login"):
+        if username.strip() == "" or password.strip() == "":
+            st.warning("Please enter a username and password.")
             return
 
         connection = None
@@ -55,14 +51,21 @@ def main():
             connection = connect_to_database(system_choice)
 
             if system_choice == "Weak System":
-                query = weakSystem.prepare_query(table_choice, id)
+                query = weakSystem.prepare_query(username, password)
                 results = weakSystem.execute_query(connection, query)
             else:
-                query = strongSystem.prepare_query(table_choice, id)
-                results = strongSystem.execute_query(connection, query[0], query[1])
+                query, parameters = strongSystem.prepare_query(
+                    username,
+                    password
+                )
+                results = strongSystem.execute_query(
+                    connection,
+                    query,
+                    parameters
+                )
 
             if results:
-                st.success("Information found.")
+                st.success("Login successful.")
 
                 st.dataframe(
                     results,
@@ -70,12 +73,7 @@ def main():
                     hide_index=True
                 )
             else:
-                st.info("No matching information was found.")
-
-        except KeyError:
-            st.error(
-                "The database username, password, or database name is missing."
-            )
+                st.error("Incorrect username or password.")
 
         except ValueError as error:
             st.error(str(error))
