@@ -11,6 +11,8 @@ def prepare_query(table:str, id)->str:
         # Fault: Does not prepare query, just appends input
         query = ("SELECT name, price, description FROM products " +
                  "WHERE product_id = '" + f'{id}' + "';")
+    else:
+        raise ValueError("Invalid table name provided.")
     return query
 
 def execute_query(connection, query:str):
