@@ -19,6 +19,8 @@ def prepare_query(table: str, id)->tuple[str, tuple]:
         query = "SELECT username, role, email FROM users WHERE user_id = %s LIMIT 1"
     elif table == tables[1]:
         query = "SELECT name, price, description FROM products WHERE product_id = %s LIMIT 1"
+    else:
+        raise ValueError("Invalid Table")
     return query, (id,)
 
 def execute_query(connection, query: str, id: tuple):
