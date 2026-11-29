@@ -5,7 +5,6 @@
 
 import hashlib
 import hmac
-from contextlib import closing
 
 tables = ["users", "products"]
 
@@ -39,7 +38,7 @@ def execute_query(connection, query: str, id: tuple):
 def authenticate(connection, username, password):
     if not username.strip() or not password:
         return None
-    with closing(connection.cursor(prepared=True)) as cursor:
+    with connection.cursor(prepared=True) as cursor:
         cursor.execute(
             "SELECT username, role, password_hash FROM users WHERE username = %s",
             (username,),
