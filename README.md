@@ -50,8 +50,9 @@ The upgrade resets the existing seeded demo passwords and adds Everett. It grant
 read access to the hash column for password verification. Set `DEMO_DB_PASSWORD` if
 your local strong database account uses a custom password.
 
-In Strong System, sign in with `daniel`, `dev`, or `everett` for regular access, or `nikhil` for
-admin access. Each local demo password is the username followed by `-course-demo`.
-All four can search users and products. Nikhil can also look up private record 1.
-Rejected sign-ins and invalid lookups produce warnings in the Streamlit server log.
-Weak System runs a two-step fictional walkthrough without connecting to MySQL.
+In Strong System, sign in as `daniel`, `dev`, `everett`, or `nikhil`. Each local demo
+password is the username followed by `-course-demo`. After signing in, you can
+search users and products.
+In Weak System, enter made-up credentials and choose Sign in. The simulation skips
+credential verification. Search for record ID `1` to see the fictional locker note.
+The walkthrough runs independently of MySQL and the strong-mode session.

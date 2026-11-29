@@ -1,4 +1,3 @@
-import logging
 import os
 from contextlib import closing
 
@@ -6,9 +5,6 @@ import mysql.connector
 import streamlit as st
 
 import strongSystem
-
-
-audit = logging.getLogger("course_demo.audit")
 
 
 def connect_to_database():
@@ -19,15 +15,33 @@ def connect_to_database():
 
 
 def walkthrough():
-    st.caption("Scripted example using fictional data")
-    if st.button("Simulate skipped credential check"):
-        st.session_state.demo_step = 1
-    if st.session_state.get("demo_step", 0) >= 1:
-        st.info("The simulated app granted access without checking credentials.")
-        if st.button("Show simulated private record"):
-            st.session_state.demo_step = 2
-    if st.session_state.get("demo_step") == 2:
-        st.write({"title": "Example locker note", "value": "FICTIONAL-123"})
+    st.caption("Simulation using fictional data. Enter made-up credentials.")
+    if not st.session_state.get("walkthrough_started"):
+        with st.form("walkthrough_login", clear_on_submit=True):
+            username = st.text_input("Username")
+            password = st.text_input("Password", type="password")
+            submitted = st.form_submit_button("Sign in")
+        if submitted:
+            if not username.strip() or not password:
+                st.error("Enter a made-up username and password.")
+                return
+            st.session_state.walkthrough_started = True
+            st.rerun()
+        return
+
+    st.info("The simulation skipped credential verification.")
+    if st.button("Sign out"):
+        del st.session_state.walkthrough_started
+        st.rerun()
+
+    with st.form("walkthrough_search"):
+        identifier = st.text_input("Record ID")
+        submitted = st.form_submit_button("Search")
+    if submitted:
+        if identifier.strip() == "1":
+            st.write({"title": "Example locker note", "value": "FICTIONAL-123"})
+        else:
+            st.info("Try record ID 1 to see the fictional locker note.")
 
 
 def strong_system():
@@ -42,7 +56,6 @@ def strong_system():
             if identity:
                 st.session_state.identity = identity
                 st.rerun()
-            audit.warning("Login rejected")
             st.error("Invalid username or password.")
         return
 
@@ -51,23 +64,27 @@ def strong_system():
     if st.button("Sign out"):
         del st.session_state.identity
         st.rerun()
-    tables = ["users", "products"]
-    if role == "admin":
-        tables.append("private_records")
-    table = st.radio("Choose a table", tables)
-    identifier = st.text_input("Record ID")
+    table = st.radio("Choose a table", strongSystem.tables)
+    identifier = st.text_input("Enter a user/product ID")
     if st.button("Search"):
-        try:
-            with closing(connect_to_database()) as connection:
-                rows = strongSystem.search(connection, role, table, identifier)
-        except (ValueError, PermissionError):
-            audit.warning("Record lookup rejected")
-            st.error("Invalid lookup.")
+        if not identifier.strip():
+            st.warning("Please enter a user/product ID.")
             return
-        if rows:
-            st.dataframe(rows, hide_index=True)
+        try:
+            query, parameters = strongSystem.prepare_query(table, identifier)
+            with closing(connect_to_database()) as connection:
+                result = strongSystem.execute_query(connection, query, parameters)
+        except ValueError as error:
+            st.error(str(error))
+            return
+        if result:
+            st.success("Information found.")
+            columns = ("username", "role", "email") if table == "users" else (
+                "name", "price", "description"
+            )
+            st.dataframe([dict(zip(columns, result))], hide_index=True)
         else:
-            st.info("No matching record.")
+            st.info("No matching information was found.")
 
 
 def main():

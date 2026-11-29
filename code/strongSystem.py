@@ -1,16 +1,49 @@
+#Strong System
+#Check if input matches the expected data type (ID->int, name->string, etc.)
+#Prepare query, bind parameter, execute, and fetch instead of appending
+#Limit query response to 1 row so a full table cannot be returned
+
 import hashlib
 import hmac
 from contextlib import closing
 
+tables = ["users", "products"]
+
+def prepare_query(table: str, id)->tuple[str, tuple]:
+    if table not in tables:
+        raise ValueError("Invalid Table")
+    try:
+        int(id)
+    except:
+        raise ValueError("Invalid ID")
+    # Strength: Each query is limited to only 1 return result, additionally input is parameterized, which prevents any of the input from functioning as a sql statement
+    if table == tables[0]:
+        query = "SELECT username, role, email FROM users WHERE user_id = %s LIMIT 1"
+    elif table == tables[1]:
+        query = "SELECT name, price, description FROM products WHERE product_id = %s LIMIT 1"
+    return query, (id,)
+
+def execute_query(connection, query: str, id: tuple):
+    # Strength: Uses a prepared cursor, which separates the user data from the SQL command
+    cursor = connection.cursor(prepared = True)
+    #Strength: Query is parameterized
+    cursor.execute(query, id)
+    # Strength: fetchone() will only return one result
+    response = cursor.fetchone()
+    cursor.close()
+    return response
+
 
 def authenticate(connection, username, password):
-    with closing(connection.cursor()) as cursor:
+    if not username.strip() or not password:
+        return None
+    with closing(connection.cursor(prepared=True)) as cursor:
         cursor.execute(
             "SELECT username, role, password_hash FROM users WHERE username = %s",
             (username,),
         )
         row = cursor.fetchone()
-    if row is None or not password:
+    if row is None:
         return None
     algorithm, iterations, salt, digest = row[2].split("$")
     if algorithm != "pbkdf2_sha256" or iterations != "600000":
@@ -19,22 +52,3 @@ def authenticate(connection, username, password):
     if hmac.compare_digest(actual.hex(), digest):
         return row[:2]
     return None
-
-
-def search(connection, role, table, identifier):
-    queries = {
-        "users": "SELECT username, role, email FROM users WHERE user_id = %s",
-        "products": "SELECT name, price, description FROM products WHERE product_id = %s",
-    }
-    if role == "admin":
-        queries["private_records"] = (
-            "SELECT record_id, title, secret_value FROM private_records WHERE record_id = %s"
-        )
-    if table not in queries:
-        raise PermissionError
-    identifier = identifier.strip()
-    if not identifier.isascii() or not identifier.isdecimal() or len(identifier) > 10:
-        raise ValueError
-    with closing(connection.cursor(dictionary=True)) as cursor:
-        cursor.execute(queries[table] + " LIMIT 1", (int(identifier),))
-        return cursor.fetchall()
