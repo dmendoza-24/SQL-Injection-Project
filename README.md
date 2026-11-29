@@ -26,11 +26,7 @@ For this demo, we used MySQL Workbench to handle the connection and database on 
 information at: https://dev.mysql.com/doc/workbench/en/wb-installing.html
 
 Once you have set up MySQL, Workbench, and a localhost connection, you can create the demo database.
-In Workbench, or your IDE of choice, run the SQL files located on the [SQL Folder](sql) in this order:
-
-1. database.sql to set up the database
-2. accounts.sql to set up connections
-3. demo.sql to ensure queries can be executed
+Follow the fresh-install or upgrade instructions below. To verify the product lookup, run [03_demo.sql](sql/03_demo.sql) with the strong database account.
 
 Running the Demonstration: Use the following command instead of a normal Python command:
 
@@ -44,4 +40,18 @@ streamlit run code/main.py
 
 [MySQL Workbench SQL scripts](sql)
 
-[Project Final Report](N/A)
+Final report pending.
+
+## Authentication walkthrough
+
+For a fresh database, run `sql/01_database.sql` and `sql/02_accounts.sql`.
+For an existing demo database, run `sql/04_auth_upgrade.sql` as the database administrator.
+The upgrade resets the existing seeded demo passwords and adds Everett. It grants the strong database account
+read access to the hash column for password verification. Set `DEMO_DB_PASSWORD` if
+your local strong database account uses a custom password.
+
+In Strong System, sign in with `daniel`, `dev`, or `everett` for regular access, or `nikhil` for
+admin access. Each local demo password is the username followed by `-course-demo`.
+All four can search users and products. Nikhil can also look up private record 1.
+Rejected sign-ins and invalid lookups produce warnings in the Streamlit server log.
+Weak System runs a two-step fictional walkthrough without connecting to MySQL.
